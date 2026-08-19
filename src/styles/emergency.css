@@ -19,6 +19,18 @@
   --blue: #3b82f6;
   --blue-soft: rgba(59, 130, 246, 0.16);
 
+  --orange: #ff9500;
+  --orange-soft: rgba(255, 149, 0, 0.16);
+  --violet: #a855f7;
+  --violet-soft: rgba(168, 85, 247, 0.16);
+  --teal: #14b8a6;
+  --teal-soft: rgba(20, 184, 166, 0.16);
+  --slate: #94a3b8;
+  --slate-soft: rgba(148, 163, 184, 0.16);
+
+  --stripe-a: var(--yellow);
+  --stripe-b: #16181d;
+
   --emergency-bg: #0a0506;
   --emergency-surface: #1c090b;
 }
@@ -43,6 +55,15 @@
   --green-soft: rgba(27, 122, 61, 0.12);
   --blue: #1a5fb4;
   --blue-soft: rgba(26, 95, 180, 0.12);
+
+  --orange: #c2410c;
+  --orange-soft: rgba(194, 65, 12, 0.12);
+  --violet: #6d28d9;
+  --violet-soft: rgba(109, 40, 217, 0.12);
+  --teal: #0f766e;
+  --teal-soft: rgba(15, 118, 110, 0.12);
+  --slate: #475569;
+  --slate-soft: rgba(71, 85, 105, 0.12);
 }
 
 /* Acil durum (LIVE) aktifken tema geçersiz kılınır: kırmızı-siyah kontrast */
@@ -541,4 +562,125 @@ body {
 .slider-thumb { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
 .panel-box, .settings-group, .custom-announcement, .siren-section {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* ============ V2.2 — Acil durum temalı renkli arayüz ============ */
+
+/* Topbar: statik tehlike şeridi (animasyon yok) */
+.topbar { position: relative; }
+.topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; z-index: 2;
+  background: repeating-linear-gradient(45deg, var(--stripe-a) 0 12px, var(--stripe-b) 12px 24px);
+  opacity: 0.9;
+}
+
+/* Marka rozeti: acil durum gradyanı */
+.brand-mark {
+  background: linear-gradient(135deg, var(--red), var(--orange));
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 3px 12px var(--red-soft);
+}
+
+/* Senaryo kartları: her senaryo kendi tehlike rengine sahip */
+.scenario { position: relative; overflow: hidden; }
+.scenario::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--sc-color, var(--muted-dim));
+  opacity: 0.85;
+}
+.scenario-fire { --sc-color: var(--red); --sc-soft: var(--red-soft); }
+.scenario-quake { --sc-color: var(--orange); --sc-soft: var(--orange-soft); }
+.scenario-evacuate { --sc-color: var(--blue); --sc-soft: var(--blue-soft); }
+.scenario-lockdown { --sc-color: var(--violet); --sc-soft: var(--violet-soft); }
+.scenario-medical { --sc-color: var(--green); --sc-soft: var(--green-soft); }
+.scenario-allclear { --sc-color: var(--teal); --sc-soft: var(--teal-soft); }
+
+.scenario svg { color: var(--sc-color); }
+.scenario .scenario-label { color: var(--sc-color); }
+.scenario:hover { border-color: var(--sc-color); color: var(--sc-color); }
+.scenario.selected {
+  border-color: var(--sc-color);
+  background: var(--sc-soft);
+  box-shadow: 0 0 0 3px var(--sc-soft), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.scenario.selected::before { opacity: 1; }
+
+/* Mod butonları: dolu gradyan vurgu */
+.mode-drill.is-active {
+  border-color: var(--blue);
+  background: linear-gradient(135deg, var(--blue), #2563eb);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--blue-soft);
+}
+.mode-live.is-active {
+  border-color: var(--red);
+  background: linear-gradient(135deg, #ff5a4e, #d61c10);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--red-soft);
+}
+
+/* Kaydırıcı thumb: gradyan */
+.slider-thumb { background: linear-gradient(135deg, var(--blue), #2563eb); }
+
+/* LIVE başlat: dolu kırmızı */
+.hold-button.is-ready {
+  border-color: var(--red);
+  background: linear-gradient(135deg, #ff5a4e, #c62828);
+  color: #fff;
+  box-shadow: 0 6px 20px var(--red-soft), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.hold-button.is-ready .hold-hint { color: rgba(255, 255, 255, 0.88); }
+.hold-button.is-ready .hold-progress { background: rgba(0, 0, 0, 0.3); }
+
+/* Durdur butonları: dolu renk */
+.stop-test { border-color: var(--blue); background: var(--blue); color: #fff; }
+.stop-live { border-color: var(--red); background: var(--red); color: #fff; }
+
+/* Siren butonları: AFAD renk kodları */
+.siren-btn {
+  border-color: var(--sc-color, var(--border));
+  background: var(--sc-soft, var(--surface-2));
+  color: var(--sc-color, var(--text));
+}
+.siren-sari { --sc-color: var(--yellow); --sc-soft: var(--yellow-soft); }
+.siren-kirmizi { --sc-color: var(--red); --sc-soft: var(--red-soft); }
+.siren-siyah { --sc-color: var(--slate); --sc-soft: var(--slate-soft); }
+.siren-btn:hover { border-color: var(--sc-color); color: var(--sc-color); box-shadow: 0 0 14px var(--sc-soft); }
+.siren-btn.is-playing {
+  border-color: var(--sc-color);
+  background: var(--sc-soft);
+  color: var(--sc-color);
+  box-shadow: 0 0 0 3px var(--sc-soft), 0 0 20px var(--sc-soft);
+}
+
+/* Ses testi: Evet yeşil / Hayır kırmızı */
+.audio-test-btns .btn-yes { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.audio-test-btns .btn-no { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+
+/* Onay yönetimi: önizleme mor, onay yeşil, reddet kırmızı */
+.approval-row .btn-preview { border-color: var(--violet); background: var(--violet-soft); color: var(--violet); }
+.approval-row .btn-approve { border-color: var(--green); background: var(--green); color: #fff; }
+.approval-row .btn-reject { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+
+/* Ayarlar modalı: başlık şeridi + grup vurgusu */
+.settings-modal-head {
+  position: relative;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.settings-modal-head::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px;
+  background: repeating-linear-gradient(45deg, var(--stripe-a) 0 12px, var(--stripe-b) 12px 24px);
+  opacity: 0.85;
+}
+.settings-group { position: relative; }
+.settings-group::before {
+  content: ''; position: absolute; left: 0; top: 0.55em; bottom: 0.55em; width: 3px;
+  border-radius: 2px; background: var(--blue); opacity: 0.7;
+}
+
+/* LIVE mod seçiliyken ince kırmızı çerçeve uyarısı */
+.panel.variant-live {
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 var(--border), 0 0 0 1px var(--red);
 }

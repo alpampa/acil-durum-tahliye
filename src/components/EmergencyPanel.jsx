@@ -39,7 +39,7 @@ function ScenarioPicker({ scenarios, selected, onSelect, lang, disabled, t }) {
   return (
     <section className="scenario-grid" aria-label={t('scenario.title')}>
       {scenarios.filter((s) => s.enabled).map((s) => (
-        <button key={s.id} type="button" className={`scenario ${selected === s.id ? 'selected' : ''}`} onClick={() => onSelect(s.id)} disabled={disabled} aria-pressed={selected === s.id}>
+        <button key={s.id} type="button" className={`scenario scenario-${s.id} ${selected === s.id ? 'selected' : ''}`} onClick={() => onSelect(s.id)} disabled={disabled} aria-pressed={selected === s.id}>
           {icons[s.iconKey]}
           <span className="scenario-label">{s.title[lang]}</span>
         </button>
@@ -323,8 +323,8 @@ function AudioTestPanel({ audio, t }) {
       <button type="button" className="panel-action" onClick={play}>{t('audioTest.play')}</button>
       <div className="audio-test-q">{t('audioTest.question')}</div>
       <div className="audio-test-btns">
-        <button type="button" onClick={() => setAnswered(true)}>{t('audioTest.yes')}</button>
-        <button type="button" onClick={() => setAnswered(false)}>{t('audioTest.no')}</button>
+        <button type="button" className="btn-yes" onClick={() => setAnswered(true)}>{t('audioTest.yes')}</button>
+        <button type="button" className="btn-no" onClick={() => setAnswered(false)}>{t('audioTest.no')}</button>
       </div>
       {answered != null && <div className={answered ? 'ok' : 'bad'}>{answered ? '✓' : '✗'}</div>}
     </section>
@@ -343,8 +343,8 @@ function ApprovalPanel({ lang, approvals, setApproval, onPreview, t }) {
             <div key={s.id} className="approval-row">
               <span className="approval-name">{s.title[lang]}</span>
               <span className={`approval-status ${a.status}`}>{a.status === 'approved' ? t('approval.approved') : t('approval.pending')}</span>
-              <button type="button" onClick={() => onPreview(s.id)} aria-label={t('audioTest.play')}>▶</button>
-              <button type="button" onClick={() => setApproval(s.id, lang, a.status === 'approved' ? 'pending' : 'approved', s.audio[lang]?.approved || s.audio[lang]?.standard)}>{a.status === 'approved' ? t('approval.reject') : t('approval.approve')}</button>
+              <button type="button" className="btn-preview" onClick={() => onPreview(s.id)} aria-label={t('audioTest.play')}>▶</button>
+              <button type="button" className={a.status === 'approved' ? 'btn-reject' : 'btn-approve'} onClick={() => setApproval(s.id, lang, a.status === 'approved' ? 'pending' : 'approved', s.audio[lang]?.approved || s.audio[lang]?.standard)}>{a.status === 'approved' ? t('approval.reject') : t('approval.approve')}</button>
             </div>
           );
         })}
@@ -361,7 +361,7 @@ function SirenSection({ lang, onPlay, playingId, t }) {
       <div className="siren-grid">
         {Object.values(SIRENS).map((s) => (
           <div key={s.id} className="siren-item">
-            <button type="button" className={`siren-btn ${playingId === s.id ? 'is-playing' : ''}`} onClick={() => onPlay(s)}>
+            <button type="button" className={`siren-btn siren-${s.id} ${playingId === s.id ? 'is-playing' : ''}`} onClick={() => onPlay(s)}>
               {s.label[lang]}
             </button>
             <div className="siren-desc">{s.desc[lang]}</div>
@@ -386,7 +386,7 @@ function RepeatSelector({ value, onChange, t }) {
   );
 }
 
-function SettingsModal({ t, lang, setLang, theme, setTheme, operator, setOperator, offline, audio, voiceMode, logs, clearLogs, approvals, setApproval, onPreview, onClose }) {
+function SettingsModal({ t, lang, setLang, theme, setTheme, operator, setOperator, offline, audio, voiceMode, logs, clearLogs, approvals, setApproval, onPreview, onClose, task, sirenId, onPlaySiren, onStartAnnouncement, onStopTask }) {
   return (
     <div className="settings-modal" role="dialog" aria-modal="true" aria-label={t('settings.title')}>
       <div className="settings-modal-head">
@@ -423,8 +423,8 @@ function SettingsModal({ t, lang, setLang, theme, setTheme, operator, setOperato
           </div>
         </section>
 
-        <SirenSection lang={lang} onPlay={playSiren} playingId={task === 'siren' ? sirenId : null} t={t} />
-        <CustomAnnouncement lang={lang} voiceMode={voiceMode} playing={task === 'announcement'} onPlay={startAnnouncement} onStop={handleStopTask} t={t} />
+        <SirenSection lang={lang} onPlay={onPlaySiren} playingId={task === 'siren' ? sirenId : null} t={t} />
+        <CustomAnnouncement lang={lang} voiceMode={voiceMode} playing={task === 'announcement'} onPlay={onStartAnnouncement} onStop={onStopTask} t={t} />
         <ReadinessPanel lang={lang} audio={audio} t={t} />
         <AudioTestPanel audio={audio} t={t} />
         <ApprovalPanel lang={lang} approvals={approvals} setApproval={setApproval} onPreview={onPreview} t={t} />
@@ -731,6 +731,11 @@ export default function EmergencyPanel() {
           setApproval={setApproval}
           onPreview={previewApproval}
           onClose={() => setShowSettings(false)}
+          task={task}
+          sirenId={sirenId}
+          onPlaySiren={playSiren}
+          onStartAnnouncement={startAnnouncement}
+          onStopTask={handleStopTask}
         />
       )}
 
