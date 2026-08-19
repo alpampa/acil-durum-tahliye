@@ -1,29 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * useAudioLoop — ses çalma + akustik filtre kancası (V2).
+ * useAudioLoop — ses çalma + akustik filtre kancası (V3).
  *
  * Sinyal zinciri (korunur): source -> highPass (BiquadFilterNode) -> gain -> destination
  * High-pass (150 Hz, ayarlanabilir) okul koridorlarındaki yankıyı/düşük frekansı azaltır.
  *
+ * ★ V3 — Kesilme (kelime yutma) düzeltmesi:
+ *   - Hiçbir oynatma adımı sabit bekleme süresiyle (text.length*95, 260ms vb.)
+ *     TAHMİN edilmez; her adım, çalan sesin `onended` olayı TAMAMLANDIKTAN sonra ilerler.
+ *   - Döngüye geçmeden önce 1.5 sn'lik sessizlik dolgusu (PADDING_MS) uygulanır.
+ *   - `stepTimes` yalnızca veri bütünlüğü / adım sayısı için saklanır; zamanlama
+ *     KULLANILMAZ (kullanıcı isteği gereği).
+ *
  * Üç ses modu:
  *   - A/B (TATBİKAT): yerel mp3 (standard/cloned) veya TTS yedeği.
  *   - LIVE (GERÇEK ACİL DURUM): senaryo × dil onaylı yerel dosya (approved).
- *   - Anlık Duyuru: TTS ile serbest metin.
+ *   - Anlık Duyuru: TTS (ElevenLabs veya speechSynthesis) ile serbest metin.
  */
 
 const DEFAULT_HIGHPASS_FREQ = 150;
 const DEFAULT_GAIN = 0.7;
 const BCP47 = { tr: 'tr-TR', en: 'en-US', de: 'de-DE' };
 
+// Döngüler arası sessizlik dolgusu (ms): ses bitince 1.5 sn beklenir,
+// ardından bir sonraki anons/tekrar başlar (kesilme olmaz).
+export const PADDING_MS = 1500;
+
 export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFAULT_GAIN } = {}) {
   const ctxRef = useRef(null);
   const filterRef = useRef(null);
   const gainRef = useRef(null);
   const timerRef = useRef(null);
-  const liveTimerRef = useRef(null);
-  const liveSourceRef = useRef(null);
-  const sourcesRef = useRef(new Set()); // ad-hoc tek seferlik kaynaklar (siren, önizleme…)
+  const sourcesRef = useRef(new Set()); // ad-hoc tek seferlik kaynaklar (siren, önizleme, TTS…)
   const taskRef = useRef(null); // 'scenario' | 'siren' | 'announcement' | 'test' | 'preview' | null
   const [currentTask, setCurrentTask] = useState(null);
 
@@ -59,18 +68,6 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
-    }
-    if (liveTimerRef.current) {
-      cancelAnimationFrame(liveTimerRef.current);
-      liveTimerRef.current = null;
-    }
-    if (liveSourceRef.current) {
-      try {
-        liveSourceRef.current.stop();
-      } catch (err) {
-        /* noop */
-      }
-      liveSourceRef.current = null;
     }
     sourcesRef.current.forEach((src) => {
       try {
@@ -144,7 +141,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       src.loop = loop;
       src.connect(filterRef.current);
       if (!loop) {
-        // Tek seferlik çalım bittiğinde görev otomatik kapatılır.
+        // Tek seferlik çalım bittiğinde görev otomatik kapatılır (olay tabanlı).
         src.onended = () => {
           sourcesRef.current.delete(src);
           if (task && taskRef.current === task) {
@@ -181,6 +178,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
   );
 
   // Ses çıkış testi için kısa, güvenli ton (yanıp sönme değil).
+  // Test görevi, sesin onended olayıyla (tahmin yok) otomatik kapanır.
   const playTestTone = useCallback(
     ({ freq = 440, duration = 1.2 } = {}) => {
       const ctx = ensureContext();
@@ -196,15 +194,14 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
       osc.connect(env);
       env.connect(filterRef.current);
-      osc.start(t);
-      osc.stop(t + duration + 0.05);
-      // Test görevi bitince otomatik kapanır.
-      window.setTimeout(() => {
+      osc.onended = () => {
         if (taskRef.current === 'test') {
           taskRef.current = null;
           setCurrentTask(null);
         }
-      }, (duration + 0.2) * 1000);
+      };
+      osc.start(t);
+      osc.stop(t + duration + 0.05);
       return true;
     },
     [ensureContext]
@@ -244,7 +241,8 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
     [getVoicesForLang]
   );
 
-  // TATBİKAT TTS yedeği: verilen cümleleri sırayla okur, döngüler.
+  // Senaryo TTS (TATBİKAT / metin tabanlı): her cümlenin onended'ini bekler,
+  // ses bitince 1.5 sn sessizlik, sonra sıradaki cümle. Sabit tahmin YOK.
   const start = useCallback(
     (phases, lang, voiceMode, onPhase) => {
       ensureContext();
@@ -252,67 +250,92 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       let index = 0;
       let loopNo = 1;
       const runPhase = () => {
+        if (!isTask('scenario')) return;
         const text = phases[index];
         if (onPhase) onPhase(index, loopNo);
         playCue({ freq: 200 + index * 60, duration: 0.28 });
-        const utterance = speak(text, lang, voiceMode);
         const advance = () => {
+          if (!isTask('scenario')) return;
           index += 1;
           if (index >= phases.length) {
             index = 0;
             loopNo += 1;
           }
-          timerRef.current = setTimeout(runPhase, 260);
+          // Ses TAMAMEN bitti; döngüye geçmeden önce 1.5 sn sessizlik dolgusu.
+          timerRef.current = setTimeout(runPhase, PADDING_MS);
         };
+        const utterance = speak(text, lang, voiceMode);
         if (utterance) {
           utterance.onend = advance;
           utterance.onerror = advance;
         } else {
-          timerRef.current = setTimeout(advance, Math.max(1800, text.length * 95));
+          // Tarayıcı TTS kullanılamıyorsa yalnızca dolgu süresiyle ilerlenir.
+          timerRef.current = setTimeout(advance, PADDING_MS);
         }
       };
       runPhase();
     },
-    [beginTask, ensureContext, playCue, speak]
+    [beginTask, ensureContext, isTask, playCue, speak]
   );
 
-  // Yerel dosyayı (mp3/wav) döngüyle çalar; Stepper'ı zaman damgası tabanlı senkronlar.
-  // stepTimes: her adımın aktif olacağı saniye (örn. [0, 3.5, 7, 10.5]).
+  // Yerel dosyayı (mp3/wav) olay tabanlı döngüyle çalar: dosya onended ile
+  // TAMAMEN biter → adım ilerler → 1.5 sn sessizlik → dosya yeniden başlar.
+  // stepTimes yalnızca adım sayısı için kullanılır; zamanlama yapılmaz.
   const startBuffer = useCallback(
     (audioBuffer, stepTimes, onPhase) => {
       const ctx = ensureContext();
       if (!ctx || !audioBuffer) return null;
       beginTask('scenario');
-      const src = ctx.createBufferSource();
-      src.buffer = audioBuffer;
-      src.loop = true;
-      src.connect(filterRef.current);
-      src.start();
-      const startedAt = ctx.currentTime;
-      const duration = audioBuffer.duration || 1;
-      const times = Array.isArray(stepTimes) && stepTimes.length ? stepTimes : [0];
-      liveSourceRef.current = src;
-      sourcesRef.current.add(src);
-      const phaseForTime = (t) => {
-        let phase = 0;
-        for (let i = 0; i < times.length; i++) {
-          if (t >= times[i]) phase = i;
-        }
-        return Math.min(phase, times.length - 1);
+      const stepCount = Array.isArray(stepTimes) && stepTimes.length ? stepTimes.length : 1;
+      let stepIndex = 0;
+      let loopNo = 1;
+      const playOne = () => {
+        if (!isTask('scenario')) return;
+        if (onPhase) onPhase(stepIndex, loopNo);
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.loop = false;
+        src.connect(filterRef.current);
+        src.onended = () => {
+          sourcesRef.current.delete(src);
+          if (!isTask('scenario')) return;
+          stepIndex = (stepIndex + 1) % stepCount;
+          if (stepIndex === 0) loopNo += 1;
+          timerRef.current = setTimeout(playOne, PADDING_MS);
+        };
+        sourcesRef.current.add(src);
+        src.start();
       };
-      const tick = () => {
-        if (!liveSourceRef.current) return;
-        const elapsed = ctx.currentTime - startedAt;
-        const loopNo = Math.floor(elapsed / duration) + 1;
-        const within = elapsed % duration;
-        const phase = phaseForTime(within);
-        if (onPhase) onPhase(phase, loopNo);
-        liveTimerRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-      return src;
+      playOne();
+      return null;
     },
-    [beginTask, ensureContext]
+    [beginTask, ensureContext, isTask]
+  );
+
+  // TTS servisinden (ElevenLabs vb.) gelen ArrayBuffer'ı çalar; ses bittiğinde
+  // onEnded çağrılır. Döngü kararı çağıran tarafa aittir (kesilme olmaz).
+  const playTtsBuffer = useCallback(
+    async (arrayBuffer, { onEnded = null } = {}) => {
+      const ctx = ensureContext();
+      if (!ctx || !arrayBuffer) return false;
+      try {
+        const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.loop = false;
+        src.connect(filterRef.current);
+        src.onended = () => {
+          sourcesRef.current.delete(src);
+          if (onEnded) onEnded();
+        };
+        sourcesRef.current.add(src);
+        src.start();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    },
+    [ensureContext]
   );
 
   // Çıkış cihazı seçimi (Web Audio setSinkId).
@@ -362,6 +385,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
     playBuffer,
     playCue,
     playTestTone,
+    playTtsBuffer,
     throughFilter,
     getVoices,
     getVoicesForLang,

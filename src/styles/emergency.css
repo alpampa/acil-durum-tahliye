@@ -1,5 +1,43 @@
 /* ============ Design tokens ============ */
+/* Varsayılan tema: aydınlık, yüksek kontrast (AFAD tarzı canlı arayüz) */
 :root {
+  --bg-outer: #e9edf1;
+  --bg: #ffffff;
+  --surface: #f4f6f8;
+  --surface-2: #e9edf1;
+  --surface-3: #dde3ea;
+  --border: #c6cdd6;
+  --text: #1a1f26;
+  --muted: #47505c;
+  --muted-dim: #6b7480;
+
+  --yellow: #9a6500;
+  --yellow-soft: rgba(154, 101, 0, 0.14);
+  --red: #c62828;
+  --red-soft: rgba(198, 40, 40, 0.12);
+  --green: #1b7a3d;
+  --green-soft: rgba(27, 122, 61, 0.12);
+  --blue: #1a5fb4;
+  --blue-soft: rgba(26, 95, 180, 0.12);
+
+  --orange: #c2410c;
+  --orange-soft: rgba(194, 65, 12, 0.12);
+  --violet: #6d28d9;
+  --violet-soft: rgba(109, 40, 217, 0.12);
+  --teal: #0f766e;
+  --teal-soft: rgba(15, 118, 110, 0.12);
+  --slate: #475569;
+  --slate-soft: rgba(71, 85, 105, 0.12);
+
+  --stripe-a: var(--yellow);
+  --stripe-b: #ffffff;
+
+  --emergency-bg: #7f1d1d;
+  --emergency-surface: #991b1b;
+}
+
+/* Gece teması (isteğe bağlı; Ayarlar > Gece ile açılır) */
+[data-theme='dark'] {
   --bg-outer: #0a0c0f;
   --bg: #14171c;
   --surface: #1c2027;
@@ -35,37 +73,6 @@
   --emergency-surface: #1c090b;
 }
 
-/* Gündüz teması (yüksek kontrast, WCAG AA) */
-[data-theme='light'] {
-  --bg-outer: #e9edf1;
-  --bg: #ffffff;
-  --surface: #f4f6f8;
-  --surface-2: #e9edf1;
-  --surface-3: #dde3ea;
-  --border: #c6cdd6;
-  --text: #1a1f26;
-  --muted: #47505c;
-  --muted-dim: #6b7480;
-
-  --yellow: #9a6500;
-  --yellow-soft: rgba(154, 101, 0, 0.14);
-  --red: #c62828;
-  --red-soft: rgba(198, 40, 40, 0.12);
-  --green: #1b7a3d;
-  --green-soft: rgba(27, 122, 61, 0.12);
-  --blue: #1a5fb4;
-  --blue-soft: rgba(26, 95, 180, 0.12);
-
-  --orange: #c2410c;
-  --orange-soft: rgba(194, 65, 12, 0.12);
-  --violet: #6d28d9;
-  --violet-soft: rgba(109, 40, 217, 0.12);
-  --teal: #0f766e;
-  --teal-soft: rgba(15, 118, 110, 0.12);
-  --slate: #475569;
-  --slate-soft: rgba(71, 85, 105, 0.12);
-}
-
 /* Acil durum (LIVE) aktifken tema geçersiz kılınır: kırmızı-siyah kontrast */
 .panel.variant-live.active {
   --bg-outer: #0a0506;
@@ -79,6 +86,7 @@
   --muted-dim: #b06a6e;
   --red: #ff4d42;
   --red-soft: rgba(255, 77, 66, 0.2);
+  --stripe-b: #16181d;
 }
 
 * { box-sizing: border-box; }
@@ -201,20 +209,46 @@ body {
 /* Responsive senaryo ızgarası: dar ekranda alt satıra düzenli geçer. */
 .scenario-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 0.6em;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7em;
   justify-content: center;
 }
+
+/* AFAD tarzı devasa senaryo kartları: dolu gradyan, beyaz metin, büyük ikon */
 .scenario {
-  display: flex; flex-direction: column; align-items: center; gap: 0.4em;
-  padding: 0.6em 0.35em 0.5em; border-radius: 0.75em; background: var(--surface); border: 2px solid var(--border);
-  color: var(--muted); cursor: pointer; font-size: 0.9em; user-select: none; min-height: 4.4em;
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45em;
+  padding: 1.1em 0.6em 0.95em; border-radius: 1.15em; border: none; color: #fff; cursor: pointer;
+  font-size: 0.92em; user-select: none; min-height: 6.6em;
+  background: linear-gradient(150deg, var(--sc-from, #64748b), var(--sc-to, #334155));
+  box-shadow: 0 6px 20px var(--sc-glow, rgba(100, 116, 139, 0.35)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.scenario:hover { border-color: var(--muted); }
-.scenario:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.scenario svg { width: 1.9em; height: 1.9em; }
-.scenario-label { font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }
-.scenario.selected { border-color: var(--text); background: var(--surface-3); color: var(--text); }
+.scenario::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(130% 65% at 50% 0%, rgba(255, 255, 255, 0.3), transparent 55%);
+}
+.scenario:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 16px 34px var(--sc-glow, rgba(100, 116, 139, 0.45)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.scenario:active { transform: scale(0.96); }
+.scenario:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.scenario svg { width: 3.4em; height: 3.4em; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28)); }
+.scenario-label {
+  position: relative; font-size: 0.68em; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.scenario.selected {
+  outline: 3px solid #fff; outline-offset: -3px;
+  box-shadow: 0 0 0 4px var(--sc-glow, rgba(59, 130, 246, 0.4)), 0 16px 36px var(--sc-glow, rgba(59, 130, 246, 0.5));
+  transform: translateY(-3px) scale(1.03);
+}
+/* Renk kodlaması: Yangın = alev, Deprem = toprak, Sağlık = acil yeşili, vb. */
+.scenario-fire { --sc-from: #ff3b30; --sc-to: #ff9500; --sc-glow: rgba(255, 59, 48, 0.45); }
+.scenario-quake { --sc-from: #e67e22; --sc-to: #d35400; --sc-glow: rgba(211, 84, 0, 0.45); }
+.scenario-evacuate { --sc-from: #3b82f6; --sc-to: #2563eb; --sc-glow: rgba(59, 130, 246, 0.45); }
+.scenario-lockdown { --sc-from: #8b5cf6; --sc-to: #6d28d9; --sc-glow: rgba(139, 92, 246, 0.45); }
+.scenario-medical { --sc-from: #22c55e; --sc-to: #16a34a; --sc-glow: rgba(34, 197, 94, 0.45); }
+.scenario-allclear { --sc-from: #14b8a6; --sc-to: #0d9488; --sc-glow: rgba(20, 184, 166, 0.45); }
 
 .voice-toggle {
   display: flex; flex-direction: column; align-items: center; gap: 0.45em; padding: 0.6em 0.9em;
@@ -243,19 +277,47 @@ body {
 
 .disclaimer { max-width: 50em; margin: 0 auto; text-align: center; font-size: 0.56em; line-height: 1.4; color: var(--muted-dim); }
 
-/* Anlık Duyuru */
-.custom-announcement {
-  display: flex; flex-direction: column; gap: 0.4em; padding: 0.6em 0.9em; border-radius: 0.8em;
-  background: var(--surface); border: 1px solid var(--border); max-width: 52em; width: 100%; margin: 0 auto;
+/* Anlık Duyuru — ana ekran kartı (AFAD tarzı) */
+.announce-card {
+  display: flex; flex-direction: column; gap: 0.5em; padding: 0.75em 1em;
+  border-radius: 1em; max-width: 52em; width: 100%; margin: 0 auto;
+  background: linear-gradient(180deg, var(--blue-soft), transparent 70%), var(--surface);
+  border: 2px solid var(--blue); box-shadow: 0 4px 16px var(--blue-soft);
 }
-.custom-head { display: flex; align-items: center; justify-content: space-between; }
-.custom-title { font-weight: 700; font-size: 0.72em; letter-spacing: 0.06em; color: var(--muted); }
-.custom-loop { font-size: 0.68em; color: var(--muted); display: flex; align-items: center; gap: 0.3em; }
-.custom-input {
-  width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 0.5em;
-  color: var(--text); padding: 0.5em; font-size: 0.8em; font-family: inherit; resize: none;
+.announce-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; flex-wrap: wrap; }
+.announce-title { font-weight: 800; font-size: 0.78em; letter-spacing: 0.08em; color: var(--blue); text-transform: uppercase; }
+.announce-loop { font-size: 0.7em; color: var(--muted); display: flex; align-items: center; gap: 0.35em; font-weight: 700; }
+.announce-input {
+  width: 100%; background: var(--bg); border: 2px solid var(--border); border-radius: 0.7em;
+  color: var(--text); padding: 0.6em 0.7em; font-size: 0.85em; font-family: inherit;
+  resize: vertical; min-height: 3.4em;
 }
-.custom-play { align-self: flex-end; background: var(--blue); color: #fff; border: none; padding: 0.45em 1em; border-radius: 0.5em; font-weight: 700; cursor: pointer; font-size: 0.75em; }
+.announce-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.tts-toggle { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; }
+.tts-toggle-label { font-size: 0.66em; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-dim); }
+.tts-option {
+  display: inline-flex; align-items: center; gap: 0.4em; padding: 0.45em 0.85em; border-radius: 0.7em;
+  border: 2px solid var(--border); background: var(--surface-2); color: var(--muted);
+  font-weight: 800; font-size: 0.72em; cursor: pointer;
+}
+.tts-option .tts-badge { font-size: 1.05em; line-height: 1; }
+.tts-standard.is-active {
+  border-color: var(--blue); background: linear-gradient(135deg, var(--blue), #2563eb);
+  color: #fff; box-shadow: 0 4px 12px var(--blue-soft);
+}
+.tts-cloned.is-active {
+  border-color: var(--violet); background: linear-gradient(135deg, var(--violet), #6d28d9);
+  color: #fff; box-shadow: 0 4px 12px var(--violet-soft);
+}
+.announce-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; flex-wrap: wrap; }
+.tts-hint { font-size: 0.6em; color: var(--muted-dim); line-height: 1.35; }
+.announce-play {
+  display: inline-flex; align-items: center; gap: 0.4em; background: linear-gradient(135deg, var(--green), #16a34a);
+  color: #fff; border: none; padding: 0.55em 1.3em; border-radius: 0.7em;
+  font-weight: 800; font-size: 0.8em; cursor: pointer; box-shadow: 0 4px 14px var(--green-soft);
+}
+.announce-play:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--green-soft); }
+.announce-play.is-playing { background: linear-gradient(135deg, var(--red), #b91c1c); box-shadow: 0 4px 14px var(--red-soft); }
 
 /* Loop */
 .loop { display: flex; flex-direction: column; gap: 0.4em; max-width: 62em; width: 100%; margin: 0 auto; }
@@ -464,30 +526,20 @@ body {
 /* Tüm etkileşimli öğelerde akıcı geri bildirim */
 .scenario, .mode-btn, .voice-option, .repeat-btn, .siren-btn, .lang-btn, .icon-btn,
 .settings-row-btn, .log-actions button, .audio-test-btns button, .approval-row button,
-.panel-action, .panel-close, .custom-play, .stop-button, .hold-button, .floating-stop {
+.panel-action, .panel-close, .announce-play, .tts-option, .stop-button, .hold-button, .floating-stop {
   transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease,
     background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
 }
 
 .scenario:active, .mode-btn:active, .voice-option:active, .repeat-btn:active, .siren-btn:active,
-.icon-btn:active, .settings-row-btn:active, .custom-play:active, .stop-button:active,
+.icon-btn:active, .settings-row-btn:active, .announce-play:active, .tts-option:active, .stop-button:active,
 .hold-button:active, .floating-stop:active, .lang-btn:active, .panel-action:active,
 .panel-close:active, .log-actions button:active, .audio-test-btns button:active,
 .approval-row button:active {
   transform: scale(0.97);
 }
 
-/* Senaryo kartları: hover'da yükselme, seçilide vurgu halkası */
-.scenario:hover {
-  border-color: var(--text);
-  color: var(--text);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-}
-.scenario.selected {
-  border-color: var(--text);
-  box-shadow: 0 0 0 3px var(--blue-soft);
-}
+/* Senaryo kartı hover/selected durumları yukarıda (scenario kartı) tanımlıdır. */
 
 .mode-btn:hover, .voice-option:hover, .repeat-btn:hover {
   border-color: var(--muted);
@@ -552,15 +604,14 @@ body {
   box-shadow: 0 0 18px var(--yellow-soft);
 }
 
-/* Anons: yayındayken kırmızı */
-.custom-play.is-playing { background: var(--red); }
+/* Anons: yayındayken kırmızı (announce-play.is-playing yukarıda tanımlıdır) */
 
 /* Loop pisti ve kaydırıcı: derinlik */
 .loop-track {
   background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
 }
 .slider-thumb { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
-.panel-box, .settings-group, .custom-announcement, .siren-section {
+.panel-box, .settings-group, .announce-card, .siren-section {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -582,29 +633,7 @@ body {
   box-shadow: 0 3px 12px var(--red-soft);
 }
 
-/* Senaryo kartları: her senaryo kendi tehlike rengine sahip */
-.scenario { position: relative; overflow: hidden; }
-.scenario::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-  background: var(--sc-color, var(--muted-dim));
-  opacity: 0.85;
-}
-.scenario-fire { --sc-color: var(--red); --sc-soft: var(--red-soft); }
-.scenario-quake { --sc-color: var(--orange); --sc-soft: var(--orange-soft); }
-.scenario-evacuate { --sc-color: var(--blue); --sc-soft: var(--blue-soft); }
-.scenario-lockdown { --sc-color: var(--violet); --sc-soft: var(--violet-soft); }
-.scenario-medical { --sc-color: var(--green); --sc-soft: var(--green-soft); }
-.scenario-allclear { --sc-color: var(--teal); --sc-soft: var(--teal-soft); }
-
-.scenario svg { color: var(--sc-color); }
-.scenario .scenario-label { color: var(--sc-color); }
-.scenario:hover { border-color: var(--sc-color); color: var(--sc-color); }
-.scenario.selected {
-  border-color: var(--sc-color);
-  background: var(--sc-soft);
-  box-shadow: 0 0 0 3px var(--sc-soft), 0 6px 18px rgba(0, 0, 0, 0.28);
-}
-.scenario.selected::before { opacity: 1; }
+/* Senaryo kart renkleri (gradyan + parlamalar) yukarıda .scenario-{id} tanımlarındadır. */
 
 /* Mod butonları: dolu gradyan vurgu */
 .mode-drill.is-active {

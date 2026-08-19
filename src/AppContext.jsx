@@ -22,9 +22,9 @@ export function AppProvider({ children }) {
 
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('evac-theme') || 'dark';
+      return localStorage.getItem('evac-theme') || 'light';
     } catch (e) {
-      return 'dark';
+      return 'light';
     }
   });
 

@@ -7,8 +7,8 @@
   "scope": "/acil-durum-tahliye/",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#0a0c0f",
-  "theme_color": "#0a0c0f",
+  "background_color": "#e9edf1",
+  "theme_color": "#e9edf1",
   "icons": [
     {
       "src": "/acil-durum-tahliye/icon.svg",
