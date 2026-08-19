@@ -8,6 +8,8 @@ bağımsız, statik bir web uygulamasıdır (Offline-first / PWA).
 
 ## Çalıştırma
 
+**Canlı yayın (GitHub Pages):** <https://alpampa.github.io/acil-durum-tahliye/>
+
 ```bash
 npm install
 npm run dev      # geliştirme
