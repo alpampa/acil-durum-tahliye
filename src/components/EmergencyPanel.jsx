@@ -243,25 +243,9 @@ function HoldToActivate({ ready, onActivate, t }) {
   );
 }
 
-function CustomAnnouncement({ lang, voiceMode, onSpeak, t }) {
+function CustomAnnouncement({ lang, voiceMode, playing, onPlay, onStop, t }) {
   const [text, setText] = useState('');
   const [loop, setLoop] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const timerRef = useRef(null);
-  const playingRef = useRef(false);
-  const stop = () => { if (timerRef.current) clearTimeout(timerRef.current); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); setPlaying(false); };
-  const play = () => {
-    if (!text.trim()) return;
-    stop();
-    setPlaying(true);
-    onSpeak(text.trim(), lang, voiceMode, () => { if (loop && !timerRef.current) return; });
-    if (loop) {
-      const dur = Math.max(2500, text.trim().length * 90);
-      timerRef.current = setTimeout(() => { if (playingRef.current) play(); }, dur);
-    }
-  };
-  useEffect(() => { playingRef.current = playing; }, [playing]);
-  useEffect(() => () => stop(), []);
   return (
     <section className="custom-announcement">
       <div className="custom-head">
@@ -269,7 +253,9 @@ function CustomAnnouncement({ lang, voiceMode, onSpeak, t }) {
         <label className="custom-loop"><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> {t('custom.loop')}</label>
       </div>
       <textarea className="custom-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('custom.placeholder')} rows={2} aria-label={t('custom.placeholder')} />
-      <button type="button" className="custom-play" onClick={playing ? stop : play}>{playing ? t('custom.stop') : t('custom.play')}</button>
+      <button type="button" className={`custom-play ${playing ? 'is-playing' : ''}`} onClick={() => (playing ? onStop() : onPlay(text, lang, voiceMode, loop))}>
+        {playing ? t('custom.stop') : t('custom.play')}
+      </button>
     </section>
   );
 }
@@ -327,6 +313,7 @@ function ReadinessPanel({ lang, audio, t }) {
 function AudioTestPanel({ audio, t }) {
   const [answered, setAnswered] = useState(null);
   const play = () => {
+    audio.beginTask('test');
     audio.playTestTone({ freq: 440, duration: 1.2 });
     setAnswered(null);
   };
@@ -366,7 +353,7 @@ function ApprovalPanel({ lang, approvals, setApproval, onPreview, t }) {
   );
 }
 
-function SirenSection({ lang, audio, t }) {
+function SirenSection({ lang, onPlay, playingId, t }) {
   return (
     <section className="panel-box">
       <div className="panel-box-head">🚨 {t('siren.title')}</div>
@@ -374,7 +361,7 @@ function SirenSection({ lang, audio, t }) {
       <div className="siren-grid">
         {Object.values(SIRENS).map((s) => (
           <div key={s.id} className="siren-item">
-            <button type="button" className="siren-btn" onClick={() => audio.loadAudio(s.file).then((buf) => { if (buf) audio.playBuffer(buf, { loop: false }); })}>
+            <button type="button" className={`siren-btn ${playingId === s.id ? 'is-playing' : ''}`} onClick={() => onPlay(s)}>
               {s.label[lang]}
             </button>
             <div className="siren-desc">{s.desc[lang]}</div>
@@ -399,7 +386,7 @@ function RepeatSelector({ value, onChange, t }) {
   );
 }
 
-function SettingsModal({ t, lang, setLang, theme, setTheme, operator, setOperator, offline, audio, voiceMode, onSpeak, logs, clearLogs, approvals, setApproval, onPreview, onClose }) {
+function SettingsModal({ t, lang, setLang, theme, setTheme, operator, setOperator, offline, audio, voiceMode, logs, clearLogs, approvals, setApproval, onPreview, onClose }) {
   return (
     <div className="settings-modal" role="dialog" aria-modal="true" aria-label={t('settings.title')}>
       <div className="settings-modal-head">
@@ -436,8 +423,8 @@ function SettingsModal({ t, lang, setLang, theme, setTheme, operator, setOperato
           </div>
         </section>
 
-        <SirenSection lang={lang} audio={audio} t={t} />
-        <CustomAnnouncement lang={lang} voiceMode={voiceMode} onSpeak={onSpeak} t={t} />
+        <SirenSection lang={lang} onPlay={playSiren} playingId={task === 'siren' ? sirenId : null} t={t} />
+        <CustomAnnouncement lang={lang} voiceMode={voiceMode} playing={task === 'announcement'} onPlay={startAnnouncement} onStop={handleStopTask} t={t} />
         <ReadinessPanel lang={lang} audio={audio} t={t} />
         <AudioTestPanel audio={audio} t={t} />
         <ApprovalPanel lang={lang} approvals={approvals} setApproval={setApproval} onPreview={onPreview} t={t} />
@@ -482,17 +469,45 @@ export default function EmergencyPanel() {
 
   const [repeatCount, setRepeatCount] = useState('infinite');
   const [showSettings, setShowSettings] = useState(false);
+  const [sirenId, setSirenId] = useState(null);
 
   const scenario = getScenario(scenarioId);
   const variant = mode === 'live' ? 'live' : 'test';
   const approval = getApproval(scenarioId, lang);
 
   const sirenTimerRef = useRef(null);
+  const announcementTimerRef = useRef(null);
+  const task = audio.currentTask;
 
   const stopAll = useCallback(() => {
     if (sirenTimerRef.current) clearTimeout(sirenTimerRef.current);
+    sirenTimerRef.current = null;
+    if (announcementTimerRef.current) clearTimeout(announcementTimerRef.current);
+    announcementTimerRef.current = null;
     audio.stop();
   }, [audio]);
+
+  // Siren: diğer tüm ses görevlerini durdurur; bitince görev otomatik kapanır.
+  const playSiren = (siren) => {
+    setSirenId(siren.id);
+    audio.beginTask('siren');
+    audio.loadAudio(siren.file).then((buf) => {
+      if (buf && audio.isTask('siren')) audio.playBuffer(buf, { loop: false, task: 'siren' });
+    });
+  };
+
+  // Anlık duyuru: loop seçeneği varsa görev süresince periyodik olarak yeniden okur.
+  const startAnnouncement = (text, lng, vm, shouldLoop) => {
+    audio.beginTask('announcement');
+    audio.speak(text, lng, vm);
+    if (shouldLoop) {
+      const dur = Math.max(2500, text.trim().length * 90);
+      if (announcementTimerRef.current) clearTimeout(announcementTimerRef.current);
+      announcementTimerRef.current = setTimeout(() => {
+        if (audio.isTask('announcement')) startAnnouncement(text, lng, vm, true);
+      }, dur);
+    }
+  };
 
   const handleSelectScenario = (id) => {
     if (active) handleStop();
@@ -523,6 +538,12 @@ export default function EmergencyPanel() {
     setActive(false);
     setPhase(-1);
     setLoop(0);
+  };
+
+  // Siren/duyuru/test gibi ikincil görevleri durdurur (senaryo logunu etkilemez).
+  const handleStopTask = () => {
+    stopAll();
+    setSirenId(null);
   };
 
   // ses aktivasyonu — Stepper zaman damgalarıyla senkronize ilerler
@@ -569,7 +590,7 @@ export default function EmergencyPanel() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
-      if (e.key === 'Escape') { handleStop(); return; }
+      if (e.key === 'Escape') { if (active) handleStop(); else handleStopTask(); return; }
       const n = parseInt(e.key, 10);
       if (n >= 1 && n <= SCENARIOS.length) handleSelectScenario(SCENARIOS[n - 1].id);
       else if (e.key === 'a' || e.key === 'A') setVoiceMode('A');
@@ -581,20 +602,45 @@ export default function EmergencyPanel() {
   }, [active, mode, scenario, lang]);
 
   const statusText = active ? (mode === 'live' ? t('status.live') : t('status.drill')) : t('status.idle');
-  const loopState = active ? (mode === 'live' ? t('loop.live') : t('loop.drill')) + ' · ' + t('loop.cycle') + ' ' + loop : scenario ? t('loop.ready') + ' · ' + scenario.title[lang] : t('loop.ready');
-
-  const onSpeak = (text, lng, vm) => audio.speak(text, lng, vm);
+  const taskLabel =
+    task === 'siren'
+      ? t('task.siren')
+      : task === 'announcement'
+        ? t('task.announcement')
+        : task === 'test'
+          ? t('task.test')
+          : task === 'preview'
+            ? t('task.preview')
+            : null;
+  const loopState = active
+    ? (mode === 'live' ? t('loop.live') : t('loop.drill')) + ' · ' + t('loop.cycle') + ' ' + loop
+    : task
+      ? taskLabel
+      : scenario
+        ? t('loop.ready') + ' · ' + scenario.title[lang]
+        : t('loop.ready');
 
   const previewApproval = (id) => {
     const s = getScenario(id);
     const lngAudio = s.audio[lang] || {};
     const url = lngAudio.standard || lngAudio.cloned;
-    if (url) audio.loadAudio(url).then((buf) => { if (buf) audio.playBuffer(buf, { loop: false }); });
-    else audio.speak(s.title[lang] + '. ' + s.steps[0].text[lang], lang, 'A');
+    if (url) {
+      audio.beginTask('preview');
+      audio.loadAudio(url).then((buf) => {
+        if (buf && audio.isTask('preview')) audio.playBuffer(buf, { loop: false, task: 'preview' });
+      });
+    } else {
+      audio.beginTask('preview');
+      const u = audio.speak(s.title[lang] + '. ' + s.steps[0].text[lang], lang, 'A');
+      if (u) {
+        u.onend = () => audio.endTask('preview');
+        u.onerror = () => audio.endTask('preview');
+      }
+    }
   };
 
   return (
-    <div className={`panel variant-${variant} ${active ? 'active' : ''}`}>
+    <div className={`panel variant-${variant} ${active ? 'active' : ''} ${task ? 'has-task' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark">{icons.megaphone}</div>
@@ -605,7 +651,7 @@ export default function EmergencyPanel() {
         </div>
         <div className="status">
           <span className="dot" />
-          <span className="status-text">{statusText}</span>
+          <span className="status-text">{active ? statusText : taskLabel || statusText}</span>
         </div>
         <div className="header-right">
           <Clock />
@@ -659,6 +705,14 @@ export default function EmergencyPanel() {
         )}
       </footer>
 
+      {/* İkincil görev (siren, anons, test, önizleme) çalarken her yerden erişilebilir DURDUR */}
+      {task && !active && (
+        <button type="button" className="floating-stop" onClick={handleStopTask} aria-label={t('task.stop')}>
+          <span className="floating-stop-icon">⏹</span>
+          <span>{t('task.stop')}</span>
+        </button>
+      )}
+
       {showSettings && (
         <SettingsModal
           t={t}
@@ -671,7 +725,6 @@ export default function EmergencyPanel() {
           offline={offline}
           audio={audio}
           voiceMode={voiceMode}
-          onSpeak={onSpeak}
           logs={logs}
           clearLogs={clearLogs}
           approvals={approvals}

@@ -426,3 +426,119 @@ body {
   .topbar { padding: 0.6em 0.8em; }
   .header-right { gap: 0.3em; }
 }
+
+/* ============ Görsel iyileştirmeler (V2.1) ============ */
+
+/* Dış zemin: hafif derinlik gradyanı */
+.app {
+  background: radial-gradient(120% 90% at 50% 0%, var(--surface-2), transparent 60%), var(--bg-outer);
+}
+
+/* Panel içi: yumuşak dikey gradyan */
+.panel {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 var(--border);
+}
+
+/* Tüm etkileşimli öğelerde akıcı geri bildirim */
+.scenario, .mode-btn, .voice-option, .repeat-btn, .siren-btn, .lang-btn, .icon-btn,
+.settings-row-btn, .log-actions button, .audio-test-btns button, .approval-row button,
+.panel-action, .panel-close, .custom-play, .stop-button, .hold-button, .floating-stop {
+  transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease,
+    background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.scenario:active, .mode-btn:active, .voice-option:active, .repeat-btn:active, .siren-btn:active,
+.icon-btn:active, .settings-row-btn:active, .custom-play:active, .stop-button:active,
+.hold-button:active, .floating-stop:active, .lang-btn:active, .panel-action:active,
+.panel-close:active, .log-actions button:active, .audio-test-btns button:active,
+.approval-row button:active {
+  transform: scale(0.97);
+}
+
+/* Senaryo kartları: hover'da yükselme, seçilide vurgu halkası */
+.scenario:hover {
+  border-color: var(--text);
+  color: var(--text);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+.scenario.selected {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+
+.mode-btn:hover, .voice-option:hover, .repeat-btn:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+/* Stepper: aktif adımda yumuşak ışıma (yanıp sönme yok) */
+.panel.variant-test.active .stepper-test .step-active {
+  box-shadow: 0 0 24px var(--blue-soft), inset 0 0 0 1px var(--blue);
+}
+.panel.variant-live.active .stepper-live .step-active {
+  box-shadow: 0 0 24px var(--red-soft), inset 0 0 0 1px var(--red);
+}
+
+/* İkincil görev (siren/duyuru/test) aktifken durum çubuğu sarıya döner */
+.panel.has-task .status {
+  border-color: var(--yellow);
+  background: var(--yellow-soft);
+}
+.panel.has-task .status-text { color: var(--yellow); }
+.panel.has-task .status .dot {
+  background: var(--yellow);
+  animation: dotpulse 1.6s ease-in-out infinite;
+}
+@keyframes dotpulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Yüzen DURDUR — modal dahil her katmanın üzerinde görünür */
+.floating-stop {
+  position: absolute;
+  right: 1.1em;
+  bottom: 1.1em;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.7em 1.2em;
+  border-radius: 0.9em;
+  background: var(--red-soft);
+  border: 2px solid var(--red);
+  color: var(--red);
+  font-weight: 800;
+  font-size: 0.85em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 0 4px var(--red-soft);
+}
+.floating-stop:hover {
+  background: var(--red);
+  color: #fff;
+}
+.floating-stop-icon { font-size: 1.2em; line-height: 1; }
+
+/* Siren: çalarken vurgu */
+.siren-btn.is-playing {
+  border-color: var(--yellow);
+  background: var(--yellow-soft);
+  color: var(--yellow);
+  box-shadow: 0 0 18px var(--yellow-soft);
+}
+
+/* Anons: yayındayken kırmızı */
+.custom-play.is-playing { background: var(--red); }
+
+/* Loop pisti ve kaydırıcı: derinlik */
+.loop-track {
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+}
+.slider-thumb { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.panel-box, .settings-group, .custom-announcement, .siren-section {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}

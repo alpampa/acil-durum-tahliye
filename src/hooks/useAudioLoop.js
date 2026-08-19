@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * useAudioLoop — ses çalma + akustik filtre kancası (V2).
@@ -23,6 +23,9 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
   const timerRef = useRef(null);
   const liveTimerRef = useRef(null);
   const liveSourceRef = useRef(null);
+  const sourcesRef = useRef(new Set()); // ad-hoc tek seferlik kaynaklar (siren, önizleme…)
+  const taskRef = useRef(null); // 'scenario' | 'siren' | 'announcement' | 'test' | 'preview' | null
+  const [currentTask, setCurrentTask] = useState(null);
 
   const ensureContext = useCallback(() => {
     if (!ctxRef.current) {
@@ -51,7 +54,8 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
     return ctxRef.current;
   }, [highPassFreq, gain]);
 
-  const stop = useCallback(() => {
+  // Tüm ses kaynaklarını ve zamanlayıcıları durdurur (görev durumunu değiştirmez).
+  const stopInternal = useCallback(() => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -68,8 +72,42 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       }
       liveSourceRef.current = null;
     }
+    sourcesRef.current.forEach((src) => {
+      try {
+        src.stop();
+      } catch (err) {
+        /* noop */
+      }
+    });
+    sourcesRef.current.clear();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }, []);
+
+  const stop = useCallback(() => {
+    stopInternal();
+    taskRef.current = null;
+    setCurrentTask(null);
+  }, [stopInternal]);
+
+  // Aynı anda yalnızca BİR ses görevi: yeni görev önceki tüm sesleri durdurur.
+  const beginTask = useCallback(
+    (taskId) => {
+      stopInternal();
+      taskRef.current = taskId;
+      setCurrentTask(taskId);
+    },
+    [stopInternal]
+  );
+
+  // Görev yalnızca hâlâ o görevse kapatılır (eski kaynağın onended'i yeni görevi etkilemez).
+  const endTask = useCallback((taskId) => {
+    if (taskRef.current === taskId) {
+      taskRef.current = null;
+      setCurrentTask(null);
+    }
+  }, []);
+
+  const isTask = useCallback((taskId) => taskRef.current === taskId, []);
 
   const throughFilter = useCallback(
     (node) => {
@@ -98,13 +136,24 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
   );
 
   const playBuffer = useCallback(
-    (audioBuffer, { loop = false } = {}) => {
+    (audioBuffer, { loop = false, task = null } = {}) => {
       const ctx = ensureContext();
       if (!ctx || !audioBuffer) return null;
       const src = ctx.createBufferSource();
       src.buffer = audioBuffer;
       src.loop = loop;
       src.connect(filterRef.current);
+      if (!loop) {
+        // Tek seferlik çalım bittiğinde görev otomatik kapatılır.
+        src.onended = () => {
+          sourcesRef.current.delete(src);
+          if (task && taskRef.current === task) {
+            taskRef.current = null;
+            setCurrentTask(null);
+          }
+        };
+      }
+      sourcesRef.current.add(src);
       src.start();
       return src;
     },
@@ -149,6 +198,13 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       env.connect(filterRef.current);
       osc.start(t);
       osc.stop(t + duration + 0.05);
+      // Test görevi bitince otomatik kapanır.
+      window.setTimeout(() => {
+        if (taskRef.current === 'test') {
+          taskRef.current = null;
+          setCurrentTask(null);
+        }
+      }, (duration + 0.2) * 1000);
       return true;
     },
     [ensureContext]
@@ -192,7 +248,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
   const start = useCallback(
     (phases, lang, voiceMode, onPhase) => {
       ensureContext();
-      stop();
+      beginTask('scenario');
       let index = 0;
       let loopNo = 1;
       const runPhase = () => {
@@ -217,7 +273,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       };
       runPhase();
     },
-    [ensureContext, playCue, speak, stop]
+    [beginTask, ensureContext, playCue, speak]
   );
 
   // Yerel dosyayı (mp3/wav) döngüyle çalar; Stepper'ı zaman damgası tabanlı senkronlar.
@@ -226,7 +282,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
     (audioBuffer, stepTimes, onPhase) => {
       const ctx = ensureContext();
       if (!ctx || !audioBuffer) return null;
-      stop();
+      beginTask('scenario');
       const src = ctx.createBufferSource();
       src.buffer = audioBuffer;
       src.loop = true;
@@ -236,6 +292,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       const duration = audioBuffer.duration || 1;
       const times = Array.isArray(stepTimes) && stepTimes.length ? stepTimes : [0];
       liveSourceRef.current = src;
+      sourcesRef.current.add(src);
       const phaseForTime = (t) => {
         let phase = 0;
         for (let i = 0; i < times.length; i++) {
@@ -255,7 +312,7 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
       tick();
       return src;
     },
-    [ensureContext, stop]
+    [beginTask, ensureContext]
   );
 
   // Çıkış cihazı seçimi (Web Audio setSinkId).
@@ -297,6 +354,10 @@ export function useAudioLoop({ highPassFreq = DEFAULT_HIGHPASS_FREQ, gain = DEFA
     start,
     startBuffer,
     stop,
+    beginTask,
+    endTask,
+    isTask,
+    currentTask,
     loadAudio,
     playBuffer,
     playCue,
