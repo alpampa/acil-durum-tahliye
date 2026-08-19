@@ -11,8 +11,8 @@ describe('EmergencyPanel (V3)', () => {
     expect(screen.getByText(/GERÇEK ACİL DURUM/)).toBeInTheDocument();
     expect(screen.getAllByText('Sistem Hazır').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Ayarlar')).toBeInTheDocument();
-    // Faz 2: anons kompozitörü artık ana ekranda (Anlık Duyuru + Ses Kaynağı)
-    expect(screen.getByText(/Anlık Duyuru/)).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: /Ses Kaynağı/ })).toBeInTheDocument();
+    // V4: ElevenLabs/Anons kompozitörü kaldırıldı — statik A/B ses mantığına dönüldü
+    expect(screen.queryByText(/Anlık Duyuru/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Ses Kaynağı/ })).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SCENARIOS, LANGS, SIRENS, getScenario, getApproval, icons } from '../data/scenarios';
-import { useAudioLoop, PADDING_MS } from '../hooks/useAudioLoop';
-import { isTtsConfigured, synthesizeSpeech } from '../services/ttsService';
+import { useAudioLoop } from '../hooks/useAudioLoop';
 import { useI18n } from '../i18n';
 import { useApp } from '../AppContext';
 import { exportLogs, probeFiles } from '../services/system';
@@ -244,38 +243,6 @@ function HoldToActivate({ ready, onActivate, t }) {
   );
 }
 
-function AnnouncementComposer({ playing, ttsConfigured, onPlay, onStop, t }) {
-  const [text, setText] = useState('');
-  const [loop, setLoop] = useState(false);
-  const [source, setSource] = useState('standard'); // 'standard' | 'cloned'
-  return (
-    <section className="announce-card">
-      <div className="announce-head">
-        <span className="announce-title">🎙 {t('custom.title')}</span>
-        <label className="announce-loop">
-          <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> {t('custom.loop')}
-        </label>
-      </div>
-      <textarea className="announce-input" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('custom.placeholder')} rows={2} aria-label={t('custom.placeholder')} />
-      <div className="tts-toggle" role="group" aria-label={t('tts.source')}>
-        <span className="tts-toggle-label">{t('tts.source')}</span>
-        <button type="button" className={`tts-option tts-standard ${source === 'standard' ? 'is-active' : ''}`} onClick={() => setSource('standard')} aria-pressed={source === 'standard'}>
-          <span className="tts-badge">🧑‍💻</span> {t('tts.standard')}
-        </button>
-        <button type="button" className={`tts-option tts-cloned ${source === 'cloned' ? 'is-active' : ''}`} onClick={() => setSource('cloned')} aria-pressed={source === 'cloned'}>
-          <span className="tts-badge">🎤</span> {t('tts.cloned')}
-        </button>
-      </div>
-      <div className="announce-actions">
-        {!ttsConfigured && <span className="tts-hint">{t('tts.notConfigured')}</span>}
-        <button type="button" className={`announce-play ${playing ? 'is-playing' : ''}`} onClick={() => (playing ? onStop() : onPlay(text, loop, source))}>
-          {playing ? t('custom.stop') : '▶ ' + t('custom.play')}
-        </button>
-      </div>
-    </section>
-  );
-}
-
 function ReadinessPanel({ lang, audio, t }) {
   const [results, setResults] = useState(null);
   const [running, setRunning] = useState(false);
@@ -491,14 +458,11 @@ export default function EmergencyPanel() {
   const approval = getApproval(scenarioId, lang);
 
   const sirenTimerRef = useRef(null);
-  const announcementTimerRef = useRef(null);
   const task = audio.currentTask;
 
   const stopAll = useCallback(() => {
     if (sirenTimerRef.current) clearTimeout(sirenTimerRef.current);
     sirenTimerRef.current = null;
-    if (announcementTimerRef.current) clearTimeout(announcementTimerRef.current);
-    announcementTimerRef.current = null;
     audio.stop();
   }, [audio]);
 
@@ -509,42 +473,6 @@ export default function EmergencyPanel() {
     audio.loadAudio(siren.file).then((buf) => {
       if (buf && audio.isTask('siren')) audio.playBuffer(buf, { loop: false, task: 'siren' });
     });
-  };
-
-  // Anlık duyuru: metni sese çevirir; ses TAMAMEN bitince (onended) 1.5 sn bekler,
-  // tekrar istenirse aynı anons yeniden okunur. API anahtarı tanımlıysa ElevenLabs
-  // kullanılır, değilse tarayıcının yerleşik TTS'ine düşülür (kesilme yok, tahmin yok).
-  const startAnnouncement = (text, shouldLoop, source) => {
-    if (!text.trim()) return;
-    audio.beginTask('announcement');
-    const onEnded = () => {
-      if (!audio.isTask('announcement')) return;
-      if (shouldLoop) {
-        announcementTimerRef.current = setTimeout(() => playOnce(), PADDING_MS);
-      } else {
-        audio.endTask('announcement');
-      }
-    };
-    const playOnce = async () => {
-      if (!audio.isTask('announcement')) return;
-      if (isTtsConfigured()) {
-        try {
-          const buf = await synthesizeSpeech({ text, source });
-          if (audio.isTask('announcement') && (await audio.playTtsBuffer(buf, { onEnded }))) return;
-        } catch (err) {
-          /* API hatası → tarayıcı sesine düş */
-        }
-      }
-      const fallbackVoice = source === 'cloned' ? 'B' : 'A';
-      const u = audio.speak(text, lang, fallbackVoice);
-      if (u) {
-        u.onend = onEnded;
-        u.onerror = onEnded;
-      } else {
-        onEnded();
-      }
-    };
-    playOnce();
   };
 
   const handleSelectScenario = (id) => {
@@ -719,14 +647,6 @@ export default function EmergencyPanel() {
                 <div className="disclaimer">{t('disclaimer')}</div>
               </>
             )}
-
-            <AnnouncementComposer
-              playing={task === 'announcement'}
-              ttsConfigured={isTtsConfigured()}
-              onPlay={startAnnouncement}
-              onStop={handleStopTask}
-              t={t}
-            />
           </>
         )}
 

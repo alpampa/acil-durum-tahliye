@@ -277,48 +277,6 @@ body {
 
 .disclaimer { max-width: 50em; margin: 0 auto; text-align: center; font-size: 0.56em; line-height: 1.4; color: var(--muted-dim); }
 
-/* Anlık Duyuru — ana ekran kartı (AFAD tarzı) */
-.announce-card {
-  display: flex; flex-direction: column; gap: 0.5em; padding: 0.75em 1em;
-  border-radius: 1em; max-width: 52em; width: 100%; margin: 0 auto;
-  background: linear-gradient(180deg, var(--blue-soft), transparent 70%), var(--surface);
-  border: 2px solid var(--blue); box-shadow: 0 4px 16px var(--blue-soft);
-}
-.announce-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; flex-wrap: wrap; }
-.announce-title { font-weight: 800; font-size: 0.78em; letter-spacing: 0.08em; color: var(--blue); text-transform: uppercase; }
-.announce-loop { font-size: 0.7em; color: var(--muted); display: flex; align-items: center; gap: 0.35em; font-weight: 700; }
-.announce-input {
-  width: 100%; background: var(--bg); border: 2px solid var(--border); border-radius: 0.7em;
-  color: var(--text); padding: 0.6em 0.7em; font-size: 0.85em; font-family: inherit;
-  resize: vertical; min-height: 3.4em;
-}
-.announce-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
-.tts-toggle { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; }
-.tts-toggle-label { font-size: 0.66em; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-dim); }
-.tts-option {
-  display: inline-flex; align-items: center; gap: 0.4em; padding: 0.45em 0.85em; border-radius: 0.7em;
-  border: 2px solid var(--border); background: var(--surface-2); color: var(--muted);
-  font-weight: 800; font-size: 0.72em; cursor: pointer;
-}
-.tts-option .tts-badge { font-size: 1.05em; line-height: 1; }
-.tts-standard.is-active {
-  border-color: var(--blue); background: linear-gradient(135deg, var(--blue), #2563eb);
-  color: #fff; box-shadow: 0 4px 12px var(--blue-soft);
-}
-.tts-cloned.is-active {
-  border-color: var(--violet); background: linear-gradient(135deg, var(--violet), #6d28d9);
-  color: #fff; box-shadow: 0 4px 12px var(--violet-soft);
-}
-.announce-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; flex-wrap: wrap; }
-.tts-hint { font-size: 0.6em; color: var(--muted-dim); line-height: 1.35; }
-.announce-play {
-  display: inline-flex; align-items: center; gap: 0.4em; background: linear-gradient(135deg, var(--green), #16a34a);
-  color: #fff; border: none; padding: 0.55em 1.3em; border-radius: 0.7em;
-  font-weight: 800; font-size: 0.8em; cursor: pointer; box-shadow: 0 4px 14px var(--green-soft);
-}
-.announce-play:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--green-soft); }
-.announce-play.is-playing { background: linear-gradient(135deg, var(--red), #b91c1c); box-shadow: 0 4px 14px var(--red-soft); }
-
 /* Loop */
 .loop { display: flex; flex-direction: column; gap: 0.4em; max-width: 62em; width: 100%; margin: 0 auto; }
 .loop-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 0.62em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-dim); }
@@ -526,13 +484,13 @@ body {
 /* Tüm etkileşimli öğelerde akıcı geri bildirim */
 .scenario, .mode-btn, .voice-option, .repeat-btn, .siren-btn, .lang-btn, .icon-btn,
 .settings-row-btn, .log-actions button, .audio-test-btns button, .approval-row button,
-.panel-action, .panel-close, .announce-play, .tts-option, .stop-button, .hold-button, .floating-stop {
+.panel-action, .panel-close, .stop-button, .hold-button, .floating-stop {
   transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease,
     background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
 }
 
 .scenario:active, .mode-btn:active, .voice-option:active, .repeat-btn:active, .siren-btn:active,
-.icon-btn:active, .settings-row-btn:active, .announce-play:active, .tts-option:active, .stop-button:active,
+.icon-btn:active, .settings-row-btn:active, .stop-button:active,
 .hold-button:active, .floating-stop:active, .lang-btn:active, .panel-action:active,
 .panel-close:active, .log-actions button:active, .audio-test-btns button:active,
 .approval-row button:active {
@@ -604,14 +562,12 @@ body {
   box-shadow: 0 0 18px var(--yellow-soft);
 }
 
-/* Anons: yayındayken kırmızı (announce-play.is-playing yukarıda tanımlıdır) */
-
 /* Loop pisti ve kaydırıcı: derinlik */
 .loop-track {
   background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
 }
 .slider-thumb { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
-.panel-box, .settings-group, .announce-card, .siren-section {
+.panel-box, .settings-group, .siren-section {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
