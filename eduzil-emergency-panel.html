@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eduzil · Acil Durum Anons Paneli</title>
+<style>
+  :root {
+    /* Deep charcoal dark mode palette */
+    --bg-outer: #0a0c0f;
+    --bg: #14171c;
+    --surface: #1c2027;
+    --surface-2: #232832;
+    --surface-3: #2b313c;
+    --border: #343b47;
+    --text: #eef1f5;
+    --muted: #97a0ac;
+    --muted-dim: #6b7380;
+
+    /* Reserved for emergency interactive elements */
+    --yellow: #ffc400;
+    --yellow-soft: rgba(255, 196, 0, 0.16);
+    --red: #ff3b30;
+    --red-soft: rgba(255, 59, 48, 0.16);
+
+    /* Safe / ready only */
+    --green: #3ddc84;
+    --green-soft: rgba(61, 220, 132, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-outer);
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+  }
+
+  /* Device bezel so it reads as a mounted tablet */
+  .device {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 1600px;
+  }
+
+  .bezel {
+    width: min(100%, 1600px, calc((100vh - 148px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    padding: clamp(10px, 1.2vw, 18px);
+    border-radius: clamp(16px, 2vw, 30px);
+    background: linear-gradient(160deg, #262b33 0%, #101318 55%, #1b2027 100%);
+    box-shadow:
+      0 30px 80px rgba(0, 0, 0, 0.55),
+      0 4px 16px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .tablet {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: clamp(8px, 1vw, 14px);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    font-size: clamp(13px, 1.45vw, 21px); /* scales the whole UI with the viewport */
+    color: var(--text);
+  }
+
+  .caption {
+    color: #5c646f;
+    font-size: 12px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+  }
+
+  /* ---------------- Header ---------------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5em;
+    padding: 1.1em 1.6em 1em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+  }
+
+  .brand-mark {
+    width: 2.4em;
+    height: 2.4em;
+    display: grid;
+    place-items: center;
+    border-radius: 0.6em;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-weight: 800;
+    font-size: 1.05em;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  .brand-name {
+    font-weight: 800;
+    font-size: 1.05em;
+    letter-spacing: 0.24em;
+    line-height: 1;
+  }
+
+  .brand-sub {
+    font-size: 0.62em;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted-dim);
+    margin-top: 0.35em;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+    padding: 0.55em 1.1em;
+    border-radius: 2em;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .status .dot {
+    width: 0.7em;
+    height: 0.7em;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.5);
+  }
+
+  .status-text {
+    font-weight: 700;
+    font-size: 0.82em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .clock {
+    font-size: 1.1em;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  /* ---------------- Main content ---------------- */
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.4em;
+    padding: 1em 1.8em 0.4em;
+    min-height: 0;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9em;
+  }
+
+  .alert-rings {
+    position: relative;
+    width: 12em;
+    height: 12em;
+    display: grid;
+    place-items: center;
+  }
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--red);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tablet.active .ring1 { animation: ringpulse 1.6s ease-out infinite; }
+  .tablet.active .ring2 { animation: ringpulse 1.6s ease-out 0.8s infinite; }
+
+  @keyframes ringpulse {
+    0%   { transform: scale(0.72); opacity: 0.55; }
+    100% { transform: scale(1.18); opacity: 0; }
+  }
+
+  .hero-icon {
+    position: relative;
+    width: 8.4em;
+    height: 8.4em;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted-dim);
+    transition: background 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .hero-icon svg {
+    width: 4.6em;
+    height: 4.6em;
+  }
+
+  .tablet.active .hero-icon {
+    background: var(--red-soft);
+    border-color: var(--red);
+    color: var(--red);
+    box-shadow: 0 0 2.2em rgba(255, 59, 48, 0.45);
+    animation: heroflash 0.8s ease-in-out infinite;
+  }
+
+  @keyframes heroflash {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.045); }
+  }
+
+  .hero-title {
+    font-weight: 800;
+    font-size: 2em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+
+  .tablet.active .hero-title { color: var(--red); }
+
+  .hero-sub {
+    font-size: 0.78em;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted-dim);
+  }
+
+  /* ---------------- Audio loop progress ---------------- */
+  .loop {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55em;
+    max-width: 62em;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .loop-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 0.72em;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted-dim);
+  }
+
+  .loop-track {
+    position: relative;
+    height: 0.85em;
+    border-radius: 1em;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .loop-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--yellow), var(--red));
+    transition: width 0.12s linear;
+  }
+
+  .loop-playhead {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 1.5em;
+    height: 1.5em;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0,0,0,0.5);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .tablet.active .loop-playhead { opacity: 1; }
+
+  /* ---------------- Emergency categories ---------------- */
+  .categories {
+    display: flex;
+    gap: 0.9em;
+    justify-content: center;
+  }
+
+  .cat {
+    flex: 1 1 0;
+    max-width: 12em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55em;
+    padding: 1em 0.4em 0.85em;
+    border-radius: 1em;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s, color 0.18s, transform 0.12s;
+    user-select: none;
+  }
+
+  .cat:hover { border-color: #4a5361; }
+  .cat:active { transform: scale(0.97); }
+
+  .cat svg { width: 2.7em; height: 2.7em; }
+
+  .cat-label {
+    font-size: 0.78em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Selected (armed) — hazard yellow, emergency interactive */
+  .cat.selected {
+    border-color: var(--yellow);
+    background: var(--yellow-soft);
+    color: var(--yellow);
+  }
+
+  /* Running — warning red */
+  .tablet.active .cat.selected {
+    border-color: var(--red);
+    background: var(--red-soft);
+    color: var(--red);
+  }
+
+  .tablet.active .cat { pointer-events: none; opacity: 0.55; }
+  .tablet.active .cat.selected { opacity: 1; }
+
+  /* ---------------- Slider ---------------- */
+  .slider-zone {
+    padding: 0.7em 1.8em 1.5em;
+    flex-shrink: 0;
+  }
+
+  .slider {
+    position: relative;
+    max-width: 62em;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .slider-track {
+    position: relative;
+    height: 3.4em;
+    border-radius: 1.1em;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .slider-track:active { cursor: grabbing; }
+
+  .slider-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0px;
+    border-radius: 1.1em 0 0 1.1em;
+    background: var(--yellow-soft);
+  }
+
+  .tablet.active .slider-fill { background: var(--red-soft); }
+
+  .slider-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+    font-weight: 800;
+    font-size: 1.05em;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+
+  .slider-hint .chev {
+    font-weight: 400;
+    color: var(--yellow);
+    font-size: 1.4em;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .slider-thumb {
+    position: absolute;
+    top: 0.28em;
+    left: 0px;
+    width: 5em;
+    height: calc(100% - 0.56em);
+    display: grid;
+    place-items: center;
+    border-radius: 0.85em;
+    background: var(--yellow);
+    color: #1a1300;
+    box-shadow: 0 4px 16px rgba(255, 196, 0, 0.35);
+    transition: left 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s, color 0.3s, box-shadow 0.3s;
+  }
+
+  .slider-thumb svg { width: 2.3em; height: 2.3em; }
+
+  .slider.dragging .slider-fill,
+  .slider.dragging .slider-thumb { transition: none; }
+
+  .tablet.active .slider-thumb {
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(255, 59, 48, 0.5);
+  }
+
+  /* Active status overrides */
+  .tablet.active .status .dot {
+    background: var(--red);
+    animation: dotpulse 0.9s ease-in-out infinite;
+  }
+
+  @keyframes dotpulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.55); }
+    50%      { box-shadow: 0 0 0 0.6em rgba(255, 59, 48, 0); }
+  }
+
+  .tablet.active .status {
+    border-color: var(--red);
+    background: var(--red-soft);
+  }
+  .tablet.active .status-text { color: var(--red); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="device">
+      <div class="bezel">
+        <div class="tablet" id="tablet">
+
+          <!-- Header -->
+          <header class="topbar">
+            <div class="brand">
+              <div class="brand-mark">E</div>
+              <div>
+                <div class="brand-name">EDUZIL</div>
+                <div class="brand-sub">Acil Durum Anons Sistemi</div>
+              </div>
+            </div>
+
+            <div class="status">
+              <span class="dot"></span>
+              <span class="status-text" id="statusText">Sistem Hazır</span>
+            </div>
+
+            <div class="clock" id="clock">--:--</div>
+          </header>
+
+          <!-- Hero -->
+          <main class="content">
+            <section class="hero">
+              <div class="alert-rings">
+                <span class="ring ring1"></span>
+                <span class="ring ring2"></span>
+                <div class="hero-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 11 18-5v12L3 14v-3z"/>
+                    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="hero-title" id="heroTitle">Beklemede</div>
+              <div class="hero-sub" id="heroSub">Kategori Seçin</div>
+            </section>
+
+            <!-- Audio loop progress -->
+            <section class="loop">
+              <div class="loop-head">
+                <span>Hoparlör Döngüsü</span>
+                <span id="loopState">Hazır</span>
+              </div>
+              <div class="loop-track">
+                <div class="loop-fill" id="loopFill"></div>
+                <div class="loop-playhead" id="loopPlayhead"></div>
+              </div>
+            </section>
+
+            <!-- Emergency pictograms -->
+            <section class="categories" id="categories">
+              <button class="cat" data-type="fire" data-label="Yangın">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+                </svg>
+                <span class="cat-label">Yangın</span>
+              </button>
+
+              <button class="cat" data-type="quake" data-label="Deprem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+                </svg>
+                <span class="cat-label">Deprem</span>
+              </button>
+
+              <button class="cat" data-type="lockdown" data-label="Kilitleme">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <span class="cat-label">Kilitleme</span>
+              </button>
+
+              <button class="cat" data-type="evacuate" data-label="Tahliye">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
+                  <path d="M2 20h3"/>
+                  <path d="M13 20h9"/>
+                  <path d="M10 12v.01"/>
+                  <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.562Z"/>
+                </svg>
+                <span class="cat-label">Tahliye</span>
+              </button>
+
+              <button class="cat" data-type="medical" data-label="Sağlık">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h5v5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z"/>
+                </svg>
+                <span class="cat-label">Sağlık</span>
+              </button>
+            </section>
+          </main>
+
+          <!-- Slide to activate -->
+          <footer class="slider-zone">
+            <div class="slider" id="slider">
+              <div class="slider-track" id="track">
+                <div class="slider-fill" id="sliderFill"></div>
+                <div class="slider-hint" id="sliderHint">
+                  <span>Kaydırarak Onayla</span>
+                  <span class="chev">››</span>
+                </div>
+                <div class="slider-thumb" id="thumb">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 17 5-5-5-5"/>
+                    <path d="m13 17 5-5-5-5"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </footer>
+
+        </div>
+      </div>
+      <div class="caption">Eduzil · Emergency Announcement Panel · 16:9</div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var tablet = document.getElementById("tablet");
+  var statusText = document.getElementById("statusText");
+  var heroTitle = document.getElementById("heroTitle");
+  var heroSub = document.getElementById("heroSub");
+  var loopState = document.getElementById("loopState");
+  var loopFill = document.getElementById("loopFill");
+  var loopPlayhead = document.getElementById("loopPlayhead");
+
+  var track = document.getElementById("track");
+  var slider = document.getElementById("slider");
+  var sliderFill = document.getElementById("sliderFill");
+  var thumb = document.getElementById("thumb");
+  var hint = document.getElementById("sliderHint");
+
+  var cats = Array.prototype.slice.call(document.querySelectorAll(".cat"));
+
+  var active = false;
+  var dragging = false;
+  var progress = 0;
+  var grabOffset = 0;
+  var selected = null;
+
+  // ---------- Clock ----------
+  var clock = document.getElementById("clock");
+  function tickClock() {
+    var d = new Date();
+    var h = ("0" + d.getHours()).slice(-2);
+    var m = ("0" + d.getMinutes()).slice(-2);
+    clock.textContent = h + ":" + m;
+  }
+  tickClock();
+  setInterval(tickClock, 10000);
+
+  // ---------- Category selection ----------
+  function selectCategory(el) {
+    if (active) return;
+    cats.forEach(function (c) { c.classList.remove("selected"); });
+    selected = el;
+    el.classList.add("selected");
+    var label = el.getAttribute("data-label");
+    heroTitle.textContent = label;
+    heroSub.textContent = "Onay Bekliyor";
+    loopState.textContent = "Hazır · " + label;
+  }
+
+  cats.forEach(function (c) {
+    c.addEventListener("click", function () { selectCategory(c); });
+  });
+
+  // ---------- Slide-to-activate ----------
+  function render(p) {
+    var ts = thumb.offsetWidth;
+    var tw = track.clientWidth;
+    var maxLeft = tw - ts;
+    var left = Math.round(p * maxLeft);
+    thumb.style.left = left + "px";
+    sliderFill.style.width = (left + ts / 2) + "px";
+    hint.style.opacity = p > 0.5 ? "0" : "1";
+  }
+
+  function setActive(on) {
+    active = on;
+    if (on) {
+      tablet.classList.add("active");
+      statusText.textContent = "Anons Aktif";
+      heroSub.textContent = "Anons Yayında";
+      var label = selected ? selected.getAttribute("data-label") : "Acil Durum";
+      heroTitle.textContent = label;
+      loopState.textContent = "Yayında";
+      startLoop();
+    } else {
+      tablet.classList.remove("active");
+      statusText.textContent = "Sistem Hazır";
+      if (selected) {
+        heroTitle.textContent = selected.getAttribute("data-label");
+        heroSub.textContent = "Onay Bekliyor";
+        loopState.textContent = "Hazır · " + selected.getAttribute("data-label");
+      } else {
+        heroTitle.textContent = "Beklemede";
+        heroSub.textContent = "Kategori Seçin";
+        loopState.textContent = "Hazır";
+      }
+      stopLoop();
+    }
+  }
+
+  function updateFrom(clientX) {
+    var r = track.getBoundingClientRect();
+    var ts = thumb.offsetWidth;
+    var maxLeft = r.width - ts;
+    if (maxLeft <= 0) return;
+    var center = clientX - r.left + grabOffset;
+    var left = Math.max(0, Math.min(maxLeft, center - ts / 2));
+    progress = left / maxLeft;
+    render(progress);
+
+    if (!active && progress >= 0.88) setActive(true);
+    else if (active && progress < 0.22) setActive(false);
+  }
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    slider.classList.remove("dragging");
+    render(active ? 1 : 0);
+  }
+
+  track.addEventListener("pointerdown", function (e) {
+    dragging = true;
+    slider.classList.add("dragging");
+    var r = track.getBoundingClientRect();
+    var ts = thumb.offsetWidth;
+    var curCenter = thumb.offsetLeft + ts / 2;
+    grabOffset = curCenter - (e.clientX - r.left);
+    try { track.setPointerCapture(e.pointerId); } catch (err) {}
+    updateFrom(e.clientX);
+  });
+
+  track.addEventListener("pointermove", function (e) {
+    if (dragging) updateFrom(e.clientX);
+  });
+
+  track.addEventListener("pointerup", endDrag);
+  track.addEventListener("pointercancel", endDrag);
+
+  // ---------- Audio loop animation ----------
+  var loopRAF = null;
+  var loopStart = 0;
+  var loopCount = 0;
+  var loopPeriod = 4200; // ms per loop
+
+  function startLoop() {
+    stopLoop();
+    loopStart = 0;
+    loopCount = 0;
+    loopFill.style.width = "0%";
+    loopPlayhead.style.left = "0%";
+    loopRAF = requestAnimationFrame(tickLoop);
+  }
+
+  function stopLoop() {
+    if (loopRAF) cancelAnimationFrame(loopRAF);
+    loopRAF = null;
+    loopFill.style.width = "0%";
+    loopPlayhead.style.left = "0%";
+    loopState.textContent = selected ? "Hazır · " + selected.getAttribute("data-label") : "Hazır";
+  }
+
+  function tickLoop(ts) {
+    if (!loopStart) loopStart = ts;
+    var t = (ts - loopStart) % loopPeriod;
+    var p = t / loopPeriod;
+    loopFill.style.width = (p * 100) + "%";
+    loopPlayhead.style.left = (p * 100) + "%";
+    var n = Math.floor((ts - loopStart) / loopPeriod) + 1;
+    loopState.textContent = "Yayında · Döngü " + n;
+    loopRAF = requestAnimationFrame(tickLoop);
+  }
+
+  // ---------- Initial render ----------
+  render(0);
+})();
+</script>
+</body>
+</html>

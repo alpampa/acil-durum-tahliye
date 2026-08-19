@@ -1,0 +1,26 @@
+{
+  "name": "ACİL DURUM TAHLİYE SİSTEMİ",
+  "short_name": "Tahliye Sistemi",
+  "description": "Okullar için bağımsız, çevrimdışı çalışan acil durum sesli yönlendirme ve tahliye sistemi.",
+  "lang": "tr",
+  "start_url": "/acil-durum-tahliye/",
+  "scope": "/acil-durum-tahliye/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a0c0f",
+  "theme_color": "#0a0c0f",
+  "icons": [
+    {
+      "src": "/acil-durum-tahliye/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/acil-durum-tahliye/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

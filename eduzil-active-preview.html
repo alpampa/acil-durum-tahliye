@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eduzil · Aktif Acil Durum</title>
+<link rel="stylesheet" href="src/styles/eduzil.css">
+<style>
+  @page { size: landscape; margin: 0; }
+  @media print { body { background: #0a0c0f; } }
+
+  /* Statik önizleme için aktif durumu sabitle */
+  .preview .loop-fill { width: 56%; }
+  .preview .slider-fill { width: 100% !important; border-radius: 1.1em; }
+  .preview .slider-thumb { left: auto !important; right: 0.28em; }
+  .preview .slider-hint { opacity: 0; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel variant-emergency active preview">
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">E</div>
+          <div>
+            <div class="brand-name">EDUZIL</div>
+            <div class="brand-sub">Acil Durum Anons Sistemi</div>
+          </div>
+        </div>
+
+        <div class="status">
+          <span class="dot"></span>
+          <span class="status-text">Anons Aktif</span>
+        </div>
+
+        <div class="clock">14:32</div>
+      </header>
+
+      <main class="content">
+        <section class="stepper stepper-emergency" aria-label="Anons aşamaları">
+          <!-- 1. Durum (tamamlandı) -->
+          <div class="step step-done">
+            <div class="step-num">1</div>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </div>
+            <div class="step-label">Durum</div>
+            <div class="step-text">Dikkat, binada yangın alarmı verilmiştir.</div>
+          </div>
+
+          <div class="stepper-arrow">›</div>
+
+          <!-- 2. Eylem (aktif) -->
+          <div class="step step-active">
+            <div class="step-num">2</div>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            </div>
+            <div class="step-label">Eylem</div>
+            <div class="step-text">Bulunduğunuz katı derhal ve sakin şekilde terk edin.</div>
+          </div>
+
+          <div class="stepper-arrow">›</div>
+
+          <!-- 3. Yön -->
+          <div class="step step-pending">
+            <div class="step-num">3</div>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            </div>
+            <div class="step-label">Yön</div>
+            <div class="step-text">En yakın çıkış merdivenine yönelin, asansörleri kullanmayın.</div>
+          </div>
+
+          <div class="stepper-arrow">›</div>
+
+          <!-- 4. Toplanma Alanı -->
+          <div class="step step-pending">
+            <div class="step-num">4</div>
+            <div class="step-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div class="step-label">Toplanma Alanı</div>
+            <div class="step-text">Batı otoparkındaki toplanma alanında bekleyin.</div>
+          </div>
+        </section>
+
+        <section class="loop">
+          <div class="loop-head">
+            <span>Hoparlör Döngüsü</span>
+            <span>Yayında · Döngü 3</span>
+          </div>
+          <div class="loop-track">
+            <div class="loop-fill"></div>
+          </div>
+        </section>
+
+        <section class="categories">
+          <button class="cat cat-emergency selected" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            <span class="cat-label">Yangın</span>
+          </button>
+
+          <button class="cat cat-emergency" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+            <span class="cat-label">Deprem</span>
+          </button>
+
+          <button class="cat cat-emergency" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="cat-label">Kilitleme</span>
+          </button>
+
+          <button class="cat cat-emergency" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.562Z"/></svg>
+            <span class="cat-label">Tahliye</span>
+          </button>
+
+          <button class="cat cat-emergency" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h5v5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z"/></svg>
+            <span class="cat-label">Sağlık</span>
+          </button>
+
+          <button class="cat cat-test" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>
+            <span class="cat-label">Tatbikat</span>
+          </button>
+        </section>
+      </main>
+
+      <footer class="slider-zone">
+        <div class="slider slider-emergency">
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-hint"><span>Kaydırarak Onayla</span><span class="chev">››</span></div>
+            <div class="slider-thumb">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+</body>
+</html>

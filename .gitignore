@@ -1,0 +1,20 @@
+# Bağımlılıklar
+node_modules
+
+# Derleme çıktısı (Firebase "dist" klasörünü deploy eder; git'e girmemeli)
+dist
+
+# Firebase yerel yapılandırma ve günlükleri
+.firebase
+.firebaserc
+firebase-debug.log
+firebase-debug.*.log
+
+# İşletim sistemi ve editör
+.DS_Store
+Thumbs.db
+*.local
+
+# Ortam değişkenleri
+.env
+.env.*
